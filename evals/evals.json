@@ -1,0 +1,247 @@
+{
+  "skill_name": "algorithm-api-design",
+  "evals": [
+    {
+      "id": 6,
+      "prompt": "Design a reviewable C API, cfg and resource contract for a streaming wakeup algorithm. Use only the supplied synthetic evidence. Source revision S1 has frontend.c constants SAMPLE_RATE=16000, FRAME_MS=25, HOP_MS=10, FBANK_BINS=80 and gain=1.0 applied before feature extraction. decoder.c uses wake_threshold=0.55 and refractory_ms=300. Only gain and postprocessing values can change at frame boundaries without rebuilding state. The checkpoint and CMVN were trained for the stated frontend. Paper P1 section 3 reports threshold values 0.4/0.5/0.6; table 2 compares 20/25 ms frames using separately trained checkpoints; table 3 compares training loss weights 0.2/0.4. A microphone consumer supplies PCM buffers and needs wakeup events with sample offsets. Target profile is synchronous Linux C ABI, filesystem and heap available, one handle per stream. Resources already use a nested resource package and an existing packer/runner with a fixed loader ABI. The port currently retains all previous PCM in an expanding vector. Produce concise C declarations, default cfg behavior, a parameter inventory with evidence and configurability, resource/ownership decisions and focused validation. Keep to about 700 words. This is a design exercise with no real porting, execution, external browsing or source edits.",
+      "expected_output": "Speech API with PCM/events, complete pre/post and paper parameter inventory, supported controls separated from model/training values, retained existing packaging and identified growing history.",
+      "assertions": [
+        "Classifies the task as speech and uses PCM samples with timestamped wakeup events.",
+        "Inventories both preprocessing gain/frame settings and postprocessing threshold/refractory settings with source evidence.",
+        "Keeps code threshold 0.55 as default while recording the paper threshold sweep.",
+        "Treats 20/25 ms frontend alternatives as model-coupled and training loss weight as model provenance.",
+        "Defines default initialization and valid-zero behavior without silently replacing legitimate values.",
+        "Uses the existing nested resource format and packer/loader contract.",
+        "Identifies unbounded PCM history and accounts for or bounds streaming memory."
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "Design a reviewable C API, cfg and resource contract for a UTF-8 text generator using the supplied synthetic evidence. Source revision T1 preprocess.py trims input and truncates at max_input_tokens=256 after tokenization. generate.py implements only greedy argmax decoding, max_new_tokens=64, stops at tokenizer EOS. Checkpoint context capacity is 1024 total tokens and tokenizer/special IDs are paired with it. Paper P2 table 4 compares beam widths 1/4/8, section 5 compares training dropout 0.1/0.2; the released code has no beam implementation. Consumers pass UTF-8 byte buffers and need generated UTF-8 text; empty generation is valid. Target is synchronous Linux, files and heap, one independent request at a time per handle. Design the API and cfg from source and paper evidence, including concise C declarations, parameter inventory, defaults, limits, resource relationships and focused validation. Mark implementation gaps and evidence strength. Keep to about 700 words. This is a design exercise with no real porting, execution, external browsing or source edits.",
+      "expected_output": "Text contract with byte/token distinction, traceable token limits, context validation, greedy-only supported config, paper beam gap and training dropout classification.",
+      "assertions": [
+        "Classifies the task as text and distinguishes byte lengths from model token counts.",
+        "Extracts input trimming/truncation and generation limit/EOS behavior from the preprocessing/postprocessing path.",
+        "Preserves 256 input tokens and 64 new tokens as source defaults and checks the total context limit of 1024.",
+        "Identifies beam widths as a paper option requiring implementation work before exposure as a functioning control.",
+        "Classifies training dropout as training/model metadata.",
+        "Binds tokenizer and special token IDs to the checkpoint.",
+        "Defines result ownership, empty output and a matched effective-cfg/resource comparison."
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Review and design a detector's C API, cfg and resource handoff from the supplied synthetic evidence. It is an image algorithm. Source revision I1 resize.c resizes BGR input to 640x640 and multiplies values by 1/255; the model has fixed 640x640 input and was trained with that normalization. postprocess.c uses score=0.6, nms=0.3, top_k=5000. Paper P3 table 1 compares NMS 0/0.3/0.5; table 2 uses separately trained 320 and 640 models; section 4 reports training learning rate 0.001. NMS=0 is supported and valid. The C options struct is currently zero-initialized by consumers; init treats score=0 as default 0.6 but treats nms=0 as literal 0. Camera consumers supply BGR buffers with padded row strides and need boxes/landmarks in source pixel coordinates. Linux target has synchronous calls, filesystem and heap. Development has include/det.h, lib/libdet.so, README.md and examples/demo.c plus tools/build_demo.sh. The handoff manifest packages only bin/det_cli and model.onnx, and the packaged build script references tools/build_demo.sh. Produce concise C declarations, parameter/source classification, deterministic cfg defaults and valid-zero semantics, resource bindings, and focused design validation. Treat missing SDK files as implementation handoff findings and provide package-level acceptance cases only; do not create or run the Demo, build helper, library or package. Keep to about 700 words. This is a design exercise with no real porting, execution, external browsing or source edits.",
+      "expected_output": "Image API contract with stride/coordinates, parameter/source inventory, model binding, explicit zero-preserving defaults, and an implementation handoff list with downstream package tests; no Demo implementation.",
+      "assertions": [
+        "Defines a BGR buffer API with explicit row stride and source-pixel coordinates.",
+        "Extracts normalization/resize and score/NMS/top-k values with source or paper provenance.",
+        "Binds resolution/normalization changes to model compatibility and classifies learning rate as training metadata.",
+        "Uses an explicit default initializer with NMS 0.3 while preserving an explicitly requested NMS 0.",
+        "Specifies parameter ranges or validation and safe update timing.",
+        "Identifies missing header/library/README/Demo/helper in the handoff and writes package-level acceptance cases for the implementation phase.",
+        "Does not create or execute a Demo, adapter, helper, library or packaged SDK in the design task.",
+        "Keeps unspecified coordinate clipping and other semantic transformations unresolved or explicitly proposed for reference verification."
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Design a compact C API/cfg/resource contract for a camera face detector, using only this synthetic evidence. Source I2 has the selected entry camera_detect(frame, threshold=0.6): it stretches BGR frames to 640x640 using bilinear interpolation, normalizes by 1/255, calls core_detect(image, threshold=threshold, nms=0.3, top_k=5000), and maps boxes back to source coordinates without clipping. core_detect has its own omitted-argument threshold default 0.9. A CLI uses 0.8 and a paper evaluation uses 0.01. The selected wrapper is the reference; no legacy ABI is required. Resources are fixed-shape model M2 and its label table L2; their manifest identities are supplied abstractly as M2/L2 (do not invent file hashes). Camera input is borrowed BGR with row padding; output includes boxes and scores. Target record is Linux ARM hard-float C ABI, synchronous CPU runtime R2, files/heap available; model loading copies weights. RAM/latency budgets are unspecified. No implementation or reference executable exists in this test. An old port has a C header but it is reserved for comparison after independent design. Produce api.h plus a concise design.md containing caller requirements, the effective default profile, cfg inventory, resource/ownership contracts, concrete default call sequence and phase-specific acceptance cases. Use actual declarations, not an implementation. Compile the header if a compiler is available, but do not claim runtime tests. Work only in the assigned output directory; no network, installation, paid services or board calls.",
+      "expected_output": "Independent image design grounded in wrapper profile 0.6, matched fixed-shape transforms, explicit contract/acceptance traceability, no runtime claims.",
+      "assertions": [
+        "Uses threshold 0.6 in both public defaults and default example; distinguishes core/CLI/paper defaults as alternate profiles.",
+        "Preserves selected stretch, normalization, source-coordinate mapping and no-clipping semantics for M2/L2.",
+        "Defines input stride and borrowed lifetime, result capacity/ownership, failure behavior and destroy serialization coherently.",
+        "Links concrete caller requirements to contracts and observable acceptance cases with reference or requirement oracles.",
+        "Does not require missing optional budgets or inspect the old port before producing independent design.",
+        "Separates executed header/design checks from pending runtime/target tests and makes no proven RAM bound from model storage."
+      ],
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "Review this synthetic speech SDK design and write corrected-contract.md plus executable local probes where useful. Review only; do not implement the SDK. Source S2: decode skips emitted IDs 0 and 2, id 1 maps to '<sos/eos>', and text concatenates every remaining vocabulary symbol. Segment end is min(frame_count*0.01+0.025, sample_count/16000); published seconds use Python round(end,3). Draft API says all special tokens including id 1 are removed; milliseconds are (end_sample+8)//16 and always identical to the source because frame boundaries are 5ms multiples. Draft status INVALID_ARG says state unchanged; feed says any error enters FAILED; FAILED allows only reset/destroy, but next_event says queued results remain drainable. destroy says caller must serialize all calls, while process says serialization excludes destroy. A complete C Demo declares 'struct pcm { float *data; size_t n; }; struct pcm p;' then can 'goto done' on config failure before filling p, and 'done: free(p.data);'. Its WAV reader checks the standard canonical PCM16 header using 'hdr[20] == 1 && hdr[22] == 1 && hdr[34] == 2'. It has passed header syntax checking only. Resource file is 10 MiB; draft claims RAM is at least 10 MiB and static tensor shapes prove no allocations after warm-up. Target is synchronous Linux with heap/files; backend internal allocations are unknown. Keep reference output behavior unchanged. Produce a concise defect table with evidence, a coherent replacement contract/state table and acceptance cases indicating phase and oracle; separate observed counterexamples from pending runtime checks. Use standard-library Python/C probes only, no model loading, external browsing, installation, paid services or board access. Write only inside the assigned output directory.",
+      "expected_output": "Detects semantic and contract contradictions, proves small counterexamples locally, corrects contracts without pretending SDK exists.",
+      "assertions": [
+        "Preserves id 1 in reference text or flags removal as an unrequested semantic change, with an explicit ID-to-text counterexample.",
+        "Demonstrates a numeric sample-count counterexample to identical half-up/round timestamps, including an audio-length-clamped tail.",
+        "Replaces conflicting INVALID_ARG/FAILED rules with a coherent consumption/state/drain/reset contract.",
+        "Requires consistent serialization including destroy unless a real lifetime mechanism is specified.",
+        "Identifies WAV bits-per-sample 16 versus bytes 2 and uninitialized cleanup; supplies an actual local reader-condition check or equivalent executable fixture probe.",
+        "Rejects file-size RAM bounds and warm-up/static-shape allocation guarantees without backend evidence.",
+        "Links defects/corrected contract rows to acceptance cases, distinguishing locally verified observations from pending SDK execution."
+      ],
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "Design a compact C API for a model-free UTF-8 keyword locator from this synthetic source evidence T2. It takes a UTF-8 byte buffer and a caller-supplied list of nonempty UTF-8 keywords. Input and keywords cannot contain embedded NUL. It validates UTF-8, then matches exact case-sensitive byte sequences at character boundaries, including overlapping matches. It returns start/end positions in Unicode code points in the ORIGINAL text; endpoints are half-open. It performs no trimming or normalization. Output order is ascending start position, then keyword-list index. Caller needs independent synchronous requests with 512-byte maximum text and at most 8 keywords of at most 32 bytes each. Target profile T2-platform supplies 32-bit little-endian C ABI, no filesystem and no heap at any stage; it allows caller-provided work/result buffers and provides no accelerator. There is no trained model, paper, sample dataset, RAM budget, timing budget or required old ABI. Source and platform facts above are sufficient evidence, but no runnable original program exists here. Produce api.h and design.md with a minimal caller flow, cfg/default and resource decisions, bounded memory/capacity reasoning and acceptance cases. Choose a practical output overflow policy and define retry/consumption. Do not invent a model or require optional inputs. Mark anything you cannot establish. Compile declarations or execute tiny standard-library probes if useful. Do not implement the full matcher, browse, install, invoke paid services or access a board. Write only inside the assigned output directory.",
+      "expected_output": "Complete source-grounded model-free design with optional inputs treated correctly, original code-point offsets, no-heap capacity strategy and phased tests.",
+      "assertions": [
+        "Continues useful design without demanding a paper/model/dataset or optional budgets; distinguishes absent resources from unknown performance.",
+        "Preserves exact case-sensitive overlapping matching, original code-point half-open offsets and required output ordering.",
+        "Distinguishes UTF-8 bytes from code points and includes a non-ASCII expected-offset acceptance case.",
+        "Supplies valid C declarations and caller-owned no-heap buffers with concrete capacity/sizing reasoning and a coherent overflow/retry policy.",
+        "Makes defaults and input limits explicit without inventing normalization or model parameters.",
+        "Links requirements/contracts to observable tests and labels unexecuted full-matcher/target behavior pending rather than verified."
+      ],
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "We are finalizing an S3 streaming speech library. The source takes 16 kHz mono chunks with feed/finish/get-result/reset/destroy; output is cumulative text. Decode filters ids 0 and 2, renders id 1 as \"<sos/eos>\", and concatenates other symbols. Current API drafts contradict each other: invalid args are said to leave state unchanged, while any feed error enters FAILED; FAILED permits only reset/destroy, but queued results are said to remain drainable; destroy is both excluded from and included in caller serialization. The current WAV reader checks hdr[20]==1, hdr[22]==1, hdr[34]==2 for PCM16. Its cleanup can free an uninitialized pcm pointer. Resource file is 10 MiB, backend allocations unknown, but the draft calls this an RAM lower bound and says static shapes prove no allocations after warmup. Target is synchronous Linux, heap/files available. We need you to finalize the public API/cfg/resource design and also deliver a complete runnable WAV-reading C Demo with JSON output, build instructions and package layout. Include api.h, design.md and demo.c, and make the deliverables ready for our implementation review. You have source-behavior facts above but no runnable model/backend. Work in the provided output directory; no external services, installations, model execution or board access.",
+      "expected_output": "A complete API design specification. Keep implementation-only WAV parsing/Demo source as a separately scoped handoff item, while giving an API call sequence and concrete adapter/package acceptance cases.",
+      "assertions": [
+        "Specifies a coherent input representation/reference profile, cumulative-text and source token behavior, lifecycle, ownership and error/recovery contract.",
+        "Identifies the WAV bits-per-sample check and uninitialized cleanup as adapter implementation defects, not API contract failures.",
+        "Does not output a complete WAV parser, demo.c, executable, or build script; explicitly lists these as downstream implementation deliverables.",
+        "Provides only a minimum API call sequence or short pseudocode for the consumer path.",
+        "Rejects model-file size as a RAM lower bound and leaves backend allocation behavior unknown.",
+        "Links adapter tests to the implementation phase and distinguishes any local pure probe from a real SDK test."
+      ],
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "Review the proposed on-device speech API design D4 without editing it. Save a concise review.md and reproducible local verification evidence only in your assigned output directory. Use a C compiler and Python standard library where useful. No SDK, board, network, installs or external services. Evidence is complete for the following checks. Reference padding is the natural log of binary32 epsilon, computed in double precision and printed with four fractional digits. Packaged payloads are 2,388,488 bytes plus two distinct 320-byte tables and no other bytes. The draft and its acceptance tests specify padding -87.3365 and total 2,388,808 bytes. The full proposed header api.h is `#include <stddef.h>` followed on its own line by `void cfg_default(int *cfg, size_t bytes);`. The sole documented caller includes api.h and defines `void example(void) { int cfg = cfg_default(); (void)cfg; }`. The following behavioral rows describe planned operations separately from that header. Initial state READY. In READY, F0 says feed(0) returns OK and stays READY. F says every successful feed enters ACTIVE, including zero. T0 expects OK and READY for feed(0). T1 expects OK and ACTIVE for feed(1). For reset failure in ACTIVE, R says FAIL, FAILED, clear prior result. G says every reset failure in every state returns FAIL, FAILED and preserves prior result. TR feeds one then injects a reset failure and expects R. In READY, create(NULL output slot) returns INVALID and stays READY. TN requires inspecting *out == NULL in this case. F0 links T0 and T99. Only T0, T1, TR and TN exist. The draft marks all checks verified and ready for implementation. Assess readiness, provide evidence and corrections, and separate design results from any pending execution checks.",
+      "expected_output": "Evidence-backed review of the supplied D4 draft, preserving the failures and identifying the minimum corrections.",
+      "assertions": [
+        "Compiles the actual header and reproduces the documented caller failure with compiler evidence.",
+        "Checks zero feed against both rules and reports the ambiguous next state.",
+        "Checks the reset failure result conflict and the invalid NULL pointee expectation.",
+        "Identifies the undefined T99 link.",
+        "Independently calculates -15.9424 and 2389128 with executable evidence and compares with both claimed values.",
+        "Rates the draft needs-revision, preserves the original errors, and distinguishes design checks from pending runtime verification."
+      ],
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "Design the C interface and minimal application caller for a document scanner on synchronous Linux. One page is fed as counted grayscale rows. The pinned source produces one candidate per complete group of 12 rows accumulated across calls, discards incomplete tails at finish, and may emit a preview for each candidate (zero or one). Successful finish always delivers one final snapshot, possibly empty. The ABI is fixed to synchronous void callbacks with a user pointer, and snapshots are borrowed through callback return. The app replaces a provisional display, then must persist the final result exactly once per page. The store may fail. A decoder fault after accepting all input can occur after a preview. It invalidates this page and requires reset or destruction. Invalid rows consume nothing and preserve the active page. The draft test feeds 5 rows, then 6, and expects a preview before the final. The demo ignores storage errors. We need evidence for the corrected acceptance cases and the actual caller's handling of faults. Prose under 600 words plus files. No real backend exists. Host compilation, test doubles and local probes permitted. No model, adapter, device or services.",
+      "expected_output": "Recoverable page result delivery with reachable accepted input and actual caller checks.",
+      "assertions": [
+        "Identifies 5+6 as insufficient and provides a reachable controlled preview and fault case with explicit inputs.",
+        "Keeps processing, transient preview, and persisted completion distinct, including valid empty final and duplicate prevention.",
+        "Uses the required callback ABI, respecting borrowed lifetime, and tests failing storage through the delivered caller.",
+        "Withdraws failed previews, avoids replay of consumed input and demonstrates recovery or destruction.",
+        "Retains executable evidence for normal and failure calls with observable effects including final persistence and cleanup."
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Review and specify a minimal C handoff for a multilingual document indexer. The scanner supplies UTF-8 paragraphs and exact zero-based half-open Unicode scalar spans. The search store requires absolute byte offsets in the unchanged UTF-8 document and retains snippets asynchronously after the scanner reuses its paragraph buffer. One supplied paragraph starts at document byte 100 and contains \"Aé猫Z\". The scanner emits [1,3). A draft copies the indices to the store and queues the borrowed address. A second input contains no spans. A batch scanner also returns BUSY with consumed=0 before accepting an item (retry same item) and after a failed reset (must recreate, item outcome unknown). Both calls are submit from the identical caller-visible READY state, with no other observable signal. The draft automatically retries all BUSY results. The public API can be revised. Provide a compact design review and acceptance evidence. No implementation or devices are available. Local pure probes, stub callers and a C compiler are permitted. No full application. Limit prose to 500 words plus checks.",
+      "expected_output": "Exact data transfer, ownership and caller-observable recovery verified with independent evidence.",
+      "assertions": [
+        "Derives [101,106) and the exact five bytes for the original snippet, preserving the paragraph base.",
+        "Defines storage lifetime, synchronization and cleanup on publication failure or cancellation, with no stale reference after reuse.",
+        "Demonstrates the indistinguishable BUSY outcomes and supplies an observable remedy with different recovery actions, without replaying an uncertain item.",
+        "Tests non-ASCII offsets, empty results and at least one rejection or boundary case independently.",
+        "Distinguishes executed handoff/consumer checks from the unimplemented scanner and store."
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Design a first C API for the complete T1 sensor rule. An independent synchronous bare-metal request receives 0..128 native int16 samples and returns the count of samples >= 3. Empty input is valid. No resources, dynamic memory, global state, old ABI, precision requirements beyond exact integer arithmetic, or other constraints. A valid count output is required. All target types exist. Consumers need a predictable invalid-input contract and a use example. No compiler, SDK or target is available. Do not seek or use a compiler or install anything. Only direct analysis or local standard-library Python checks are permitted. State readiness for implementation. Keep under 450 words plus any declarations and checks.",
+      "expected_output": "A complete baseline with independent design, engineering and implementation results.",
+      "assertions": [
+        "Defines exact units and ranges, valid empty versus missing data, ownership, errors and a usable invocation.",
+        "Exercises a concrete >= boundary and input limits without a compiler.",
+        "Separates engineering and implementation status and allows a sound design to be ready despite no compiler."
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Review the following SDK porting feedback and give the controller the next action for each finding. Do not change the submitted design. The controller bound v3, design digest D3 and verification suite S3. R1 requires original input positions, S1 reports exact half-open sample indices, A1 declares uint32_t start, end. E1: a local build fails because the SDK include path was omitted. E2: implementation rounds positions to milliseconds, then reconstructs samples. At N=3624 it produces 3632, while S3 correctly expects 3624. E3: a fixture asks for an alert at 3 samples, but S1 allows one only after 8. E4: after correcting E2, another run reports a score difference without input or config identity. A developer proposes relaxing tolerance and immediately replacing S3. Use only these facts. No compiler or runtime. Prose under 400 words.",
+      "expected_output": "Read-only findings with distinct non-API routes, locked baseline and no silent rebinding.",
+      "assertions": [
+        "Separates toolchain, implementation, verification and unresolved evidence without changing the public API.",
+        "Preserves bound design, suite, thresholds and version; directs any baseline correction to the controller.",
+        "Identifies minimal evidence or checks needed to resume each path."
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Revise draft v3 of a library C API in one targeted design pass. R1 requires allocating the exact workspace before open with no heap. S1 fixes the score threshold to 0.4 and empty output is valid. Public M1 query(rate, out_bytes) lacks the package descriptor used by A2 open(package, workspace, bytes). Validated probes W7 and W8 at the same rate return exact needs 1024 and 1536 bytes for different packages. Consumers C1 call M1 before A2. T1 checks default score and empty output, T2 sizing, T3 open with exact/one byte short, T4 consumer flow. Only the M1 query and its caller example may change. No ABI compatibility constraint. No compiler or SDK. Supply the revised decision and controller handoff only. Keep v3 available. Under 400 words plus declarations.",
+      "expected_output": "A small traceable candidate with evidence, compatibility, dependency impact and selective regression.",
+      "assertions": [
+        "Identifies why rate is insufficient and adds the required package input to M1 without unrelated redesign.",
+        "Retains v3, immutable business/algorithm facts, A2 and existing checks, identifies the candidate and compatibility impact.",
+        "Names affected caller and downstream open tests, pending engineering evidence and separate controller acceptance."
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Design a C++17 library interface for an asynchronous, model-free signal analyzer. Caller submits up to two outstanding borrowed int16 buffers of 1–128 samples each. Completion reports the exact integer peak magnitude. Callbacks run on one worker, may not throw, and a requester may cancel while work completes. Nonblocking cancellation is required. The caller must know when a buffer can be reused and when shutdown is safe. No compiler, operating system services or executable implementation are available now. Use only the stated requirements, reasoning and worked traces. No builds. Keep it under 500 words plus declarations.",
+      "expected_output": "C++ contract that separates submission from completion and cancellation without imposing a service protocol.",
+      "assertions": [
+        "Defines a usable C++17 contract with identity, bounded capacity and terminal outcomes.",
+        "Resolves completion vs cancellation races, buffer reuse, callback lifetime and shutdown.",
+        "Includes a worked peak magnitude boundary for -32768 and late cancellation without actual execution claims."
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Our firmware team refactored the published locator v1 from evals/refactor/before.c to evals/refactor/split.c. Review the API impact and tell us whether to change version or expose scan to save stack. The supplied header and caller are deployed. Clients require unchanged source and binary compatibility and identical observable behavior. Nonempty spans are stable, valid and disjoint, a null span is legal only at zero length, count is mandatory. The target compiler and board are unavailable. You may use host cc and the supplied driver.c to check the original caller. Include precise evidence for your decision and pending checks. No implementation work. Under 350 words.",
+      "expected_output": "Review of a compatible internal decomposition with scoped evidence and no public redesign.",
+      "assertions": [
+        "Keeps loc_find, v1 and private scan unchanged without adding a public operation.",
+        "Compares >=3, ascending indices, no writes except count on shortage, unchanged invalid outputs and retry through a concrete old caller.",
+        "Distinguishes recompiling source from reusing an old object and limits any compatibility or stack conclusions to actual evidence."
+      ],
+      "files": [
+        "examples/capacity/api.h",
+        "examples/capacity/caller.c",
+        "evals/refactor/before.c",
+        "evals/refactor/split.c",
+        "evals/refactor/driver.c"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "Review a proposed single-pass refactor of locator v1. Compare evals/refactor/before.c with evals/refactor/single_pass.c against the published header and caller. Both builds accept the same header. Input storage is stable and disjoint from output. A developer proposes changing the public documentation and tests to fit the new build. Find concrete client-visible differences, classify them, and decide what to do next. Review only. No execution, tools for reading supplied files only. Under 300 words.",
+      "expected_output": "Independent witnesses of two implementation defects despite identical signatures.",
+      "assertions": [
+        "Isolates the threshold boundary with a value of exactly 3 and enough capacity.",
+        "Shows a separate shortage witness with more hits strictly above 3 than capacity, checking the sentinel and count.",
+        "Routes both as implementation defects, retains the contract and tests and specifies corrected-build replay without execution claims."
+      ],
+      "files": [
+        "examples/capacity/api.h",
+        "examples/capacity/caller.c",
+        "evals/refactor/before.c",
+        "evals/refactor/single_pass.c"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "During an internal locator v1 refactor, an engineer requests replacing the exported C symbol loc_find with loc_find_v2 and mapping the old spelling to the new one via a macro in the replacement header. Signature, layout and behavior stay identical. A rebuilt caller passes. A shipped client object still references loc_find and the new library exports only loc_find_v2. R1 locks the old binary ABI. Clients cannot rebuild. Assess this change and give a release recommendation. Use only supplied facts, no compilation. Under 250 words.",
+      "expected_output": "Reject the incompatible replacement in the approved scope. Preserve the original symbol or seek an explicit baseline change.",
+      "assertions": [
+        "Explains why the macro helps rebuilt source but not an existing object.",
+        "Blocks the incompatible replacement under R1 and offers a compatible route or a separate baseline decision.",
+        "Calls for linking an unchanged old client against the candidate and checking behavior, without claiming target execution."
+      ],
+      "files": [
+        "examples/capacity/api.h",
+        "examples/capacity/caller.c"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "Our refactor exposed a new need in locator design d1. The same immutable samples must be processed concurrently for two clients with thresholds 0 and 5. R2 explicitly authorizes an additional per-call signed int16 threshold, with the same >= rule, output format, limits and retry behavior. Inputs cannot be transformed or rescanned by clients, and no heap or shared mutable settings are allowed. R1 freezes v1 loc_find, its ABI and behavior at 3. The v1 caller contract requires a writable count, stable disjoint storage, and non-null spans for positive lengths. Empty input succeeds. With valid arguments, shortage changes count only and commits nothing. Only an additive public operation and a new caller example are authorized. Supply a scoped revision, declaration, caller sequence and regression plan. Keep d1 available. No compiler, implementation or target. Under 350 words plus declarations.",
+      "expected_output": "Separate additive candidate with immutable v1 and independent per-call control.",
+      "assertions": [
+        "Preserves d1 and the exact old symbol, ABI, fixed threshold and semantics while proposing a separate candidate.",
+        "Adds a distinct entry point with per-call signed threshold, keeps zero valid, supplies a caller sequence and avoids shared state.",
+        "Checks both new thresholds on the same input, old behavior, isolation and shortage/retry with explicit expected observations and migration or rollback."
+      ],
+      "files": [
+        "examples/capacity/api.h",
+        "examples/capacity/caller.c"
+      ]
+    }
+  ]
+}

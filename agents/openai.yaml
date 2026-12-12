@@ -1,0 +1,4 @@
+interface:
+  display_name: "Algorithm API Design"
+  short_description: "Design and review C/C++ APIs for ports and refactoring"
+  default_prompt: "Use $algorithm-api-design to design or review an algorithm API for a port or refactor, preserve required caller behavior, and separate design evidence from implementation checks."

@@ -1,0 +1,25 @@
+{
+  "initial": "READY",
+  "rules": [
+    {"id":"short","from":"READY","op":"loc_find","when":{"n":3,"samples":[2,3,7],"capacity":1},"then":{"state":"READY","status":"LOC_SPACE","committed":0,"count":2,"written":[]},"tests":["T_retry"]},
+    {"id":"exact","from":"READY","op":"loc_find","when":{"n":3,"samples":[2,3,7],"capacity":2},"then":{"state":"READY","status":"LOC_OK","committed":3,"count":2,"written":[1,2]},"tests":["T_retry"]},
+    {"id":"spare","from":"READY","op":"loc_find","when":{"n":3,"samples":[2,3,7],"capacity":3},"then":{"state":"READY","status":"LOC_OK","committed":3,"count":2,"written":[1,2]},"tests":["T_spare"]},
+    {"id":"empty","from":"READY","op":"loc_find","when":{"n":0,"samples":null,"capacity":0},"then":{"state":"READY","status":"LOC_OK","committed":0,"count":0,"written":[]},"tests":["T_empty"]},
+    {"id":"null","from":"READY","op":"loc_find","when":{"n":1,"samples":null,"capacity":0},"then":{"state":"READY","status":"LOC_INVALID","committed":0,"written":[]},"tests":["T_null"]}
+  ],
+  "tests": {
+    "T_retry": [
+      {"op":"loc_find","args":{"n":3,"samples":[2,3,7],"capacity":1},"expect":{"state":"READY","status":"LOC_SPACE","committed":0,"count":2,"written":[]}},
+      {"op":"loc_find","args":{"n":3,"samples":[2,3,7],"capacity":2},"expect":{"state":"READY","status":"LOC_OK","committed":3,"count":2,"written":[1,2]}}
+    ],
+    "T_spare": [
+      {"op":"loc_find","args":{"n":3,"samples":[2,3,7],"capacity":3},"expect":{"state":"READY","status":"LOC_OK","committed":3,"count":2,"written":[1,2]}}
+    ],
+    "T_empty": [
+      {"op":"loc_find","args":{"n":0,"samples":null,"capacity":0},"expect":{"state":"READY","status":"LOC_OK","committed":0,"count":0,"written":[]}}
+    ],
+    "T_null": [
+      {"op":"loc_find","args":{"n":1,"samples":null,"capacity":0},"expect":{"state":"READY","status":"LOC_INVALID","committed":0,"written":[]}}
+    ]
+  }
+}

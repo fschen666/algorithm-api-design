@@ -1,0 +1,10 @@
+{
+  "base": "v3",
+  "candidate": "v4",
+  "route": "contract",
+  "scope": ["M1", "C1"],
+  "reason": "Two packages at 16000 Hz need different exact workspace sizes.",
+  "evidence": ["README.md W7", "README.md W8"],
+  "compatibility": "Changing the query breaks API and ABI compatibility. Rebuild callers with the new header and library. Keep v3 for rollback.",
+  "rerun": ["T1", "T2", "T3", "T4"]
+}

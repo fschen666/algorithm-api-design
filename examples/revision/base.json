@@ -1,0 +1,10 @@
+{
+  "version": "v3",
+  "decisions": {
+    "R1": {"layer":"L1","value":"Reserve exactly the required workspace before opening. No heap.","tests":["T2"]},
+    "S1": {"layer":"L2","value":{"threshold":0.4,"empty_valid":true},"tests":["T1"]},
+    "M1": {"layer":"L3","value":"query(rate, out_bytes)","depends_on":["R1"],"tests":["T2"]},
+    "C1": {"layer":"L3","value":"Query by rate, reserve the returned bytes, then open the package.","depends_on":["M1"],"tests":["T4"]},
+    "A2": {"layer":"L3","value":"open(package, workspace, bytes)","depends_on":["C1"],"tests":["T3"],"frozen":true}
+  }
+}
